@@ -1,5 +1,11 @@
 #!/usr/bin/env bun
-import { execSync } from "child_process"
+import { chmodSync, copyFileSync, rmSync } from "fs"
+
+// Stale outputs would otherwise be published, since "files" includes all of dist
+rmSync("./dist", { recursive: true, force: true })
+
+// npm only packs the README and LICENSE that sit next to package.json
+for (const file of ["README.md", "LICENSE"]) copyFileSync(`../../${file}`, `./${file}`)
 
 const result = await Bun.build({
   entrypoints: ["./src/index.ts"],
@@ -29,5 +35,5 @@ if (!result.success) {
 }
 
 const out = result.outputs[0]!
-execSync(`chmod +x ${out.path}`)
+chmodSync(out.path, 0o755)
 console.log(`Built ${out.path} (${(out.size / 1024).toFixed(0)} KB)`)

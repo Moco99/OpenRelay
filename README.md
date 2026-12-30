@@ -4,11 +4,11 @@
 
 [![npm](https://img.shields.io/npm/v/@velantex/openrelay)](https://www.npmjs.com/package/@velantex/openrelay)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Requires Bun](https://img.shields.io/badge/runtime-bun%20%3E%3D1.3.13-black)](https://bun.sh)
+[![Runtime: Bun (bundled)](https://img.shields.io/badge/runtime-bun%20(bundled)-black)](https://bun.sh)
 
 <!-- Replace with a real screenshot or GIF of the TUI dashboard -->
 
-![OpenRelay TUI](docs/screenshot.png)
+![OpenRelay TUI](https://raw.githubusercontent.com/Moco99/OpenRelay/main/docs/screenshot.png)
 
 ---
 
@@ -25,7 +25,7 @@ You define the crew once in a `crew.md` file. OpenRelay handles the orchestratio
 
 ## Requirements
 
-- [Bun](https://bun.sh) `>= 1.3.13`
+- [Node.js](https://nodejs.org) `>= 18` with npm — the Bun runtime is installed automatically
 - At least one supported CLI agent installed and authenticated:
   - [`claude`](https://docs.anthropic.com/en/docs/claude-code) — Claude Code
   - [`gemini`](https://github.com/google-gemini/gemini-cli) — Gemini CLI

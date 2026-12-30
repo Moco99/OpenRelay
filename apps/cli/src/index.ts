@@ -12,6 +12,7 @@ import { createAdapter } from '@openrelay/adapters'
 import { SessionManager } from '@openrelay/planner'
 import { Dashboard } from '@openrelay/tui'
 import { cmdSetup } from './setup.js'
+import pkg from '../package.json'
 
 // ─── ANSI colors ──────────────────────────────────────────────────────────────
 
@@ -30,7 +31,7 @@ interface ReplHandle {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const VERSION = 'v0.1.3'
+const VERSION = `v${pkg.version}`
 
 const KNOWN_CLIS = ['claude', 'gemini', 'codex', 'opencode'] as const
 

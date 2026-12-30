@@ -8,3 +8,5 @@ dist/
 .env.local
 bun.lockb
 CLAUDE.md
+apps/cli/README.md
+apps/cli/LICENSE

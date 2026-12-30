@@ -7,7 +7,7 @@ import { GoogleAdapter } from '../google-api.js'
 import type { AgentConfig } from '@openrelay/core'
 
 const base: AgentConfig = {
-  id: 'test', role: 'coder', model: 'some-model',
+  id: 'test', role: 'coder', mode: 'cli', model: 'some-model',
   tokenBudget: 10000, checkpoints: [], workingDir: '/tmp', env: {}, systemPromptExtra: '',
 }
 
