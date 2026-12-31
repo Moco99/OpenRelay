@@ -96,6 +96,34 @@ describe('SessionManager', () => {
     expect(manager.getSessionId()).toBe(id)
   })
 
+  it('marks the session failed when the evaluator fails', async () => {
+    let calls = 0
+    const planner: IAgentAdapter = {
+      async *send(): AsyncGenerator<AgentChunk> {
+        calls++
+        if (calls === 1) {
+          yield { type: 'text', content: JSON.stringify(validPlan) }
+          yield { type: 'done', content: '' }
+        } else {
+          yield { type: 'error', content: 'evaluator timed out' }
+        }
+      },
+      getTokensUsed: () => ({ input: 5, output: 20 }),
+      terminate: async () => {},
+    }
+    const manager = new SessionManager(bus, testConfig, planner, {
+      checkpointPollMs: 10,
+      executorAdapterFactory: () => mockAdapter('done'),
+    })
+    const sessionId = manager.getSessionId()
+    const stop = autoRespond(bus, sessionId, 'approved')
+    await manager.run('implement auth')
+    stop()
+    expect(bus.getSession(sessionId)?.status).toBe('failed')
+    const end = bus.getMessages(sessionId).find(m => m.type === 'session_end')
+    expect(JSON.stringify(end?.payload)).toContain('evaluator timed out')
+  })
+
   it('creates session in bus with correct task', async () => {
     const planner = mockAdapter(JSON.stringify(validPlan))
     const manager = new SessionManager(bus, testConfig, planner, {

@@ -15,7 +15,7 @@ export interface TokenUsage {
 }
 
 export interface SendOptions {
-  timeout?: number   // ms, default 120_000
+  timeout?: number   // ms, CLI default 30 min
 }
 
 export interface IAgentAdapter {

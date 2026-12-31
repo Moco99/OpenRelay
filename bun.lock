@@ -10,7 +10,7 @@
     },
     "apps/cli": {
       "name": "@velantex/openrelay",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "bin": {
         "openrelay": "bin/openrelay.cjs",
       },
@@ -32,7 +32,7 @@
     },
     "packages/adapters": {
       "name": "@openrelay/adapters",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "dependencies": {
         "@openrelay/config": "workspace:*",
         "@openrelay/core": "workspace:*",
@@ -45,7 +45,7 @@
     },
     "packages/config": {
       "name": "@openrelay/config",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "dependencies": {
         "@openrelay/core": "workspace:*",
         "smol-toml": "^1.6.1",
@@ -56,14 +56,14 @@
     },
     "packages/core": {
       "name": "@openrelay/core",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "devDependencies": {
         "typescript": "^5.8.3",
       },
     },
     "packages/planner": {
       "name": "@openrelay/planner",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "dependencies": {
         "@openrelay/adapters": "workspace:*",
         "@openrelay/config": "workspace:*",
@@ -75,7 +75,7 @@
     },
     "packages/tui": {
       "name": "@openrelay/tui",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "dependencies": {
         "@openrelay/config": "workspace:*",
         "@openrelay/core": "workspace:*",

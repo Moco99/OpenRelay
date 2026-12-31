@@ -3,7 +3,7 @@ import { createAdapter } from '@openrelay/adapters'
 import type { MessageBus, ProjectConfig } from '@openrelay/core'
 import type { IAgentAdapter } from '@openrelay/adapters'
 import { PlanGenerator } from './plan-generator.js'
-import type { Plan } from './types.js'
+import type { DeviationReport, Plan } from './types.js'
 import { DeviationDetector } from './deviation-detector.js'
 import { BudgetTracker } from './budget-tracker.js'
 import { TaskExecutor } from './task-executor.js'
@@ -140,7 +140,22 @@ export class SessionManager {
         tokensIn: 0, tokensOut: 0,
       })
 
-      let report = await deviationDetector.evaluate(busTask, output)
+      let report: DeviationReport
+      try {
+        report = await deviationDetector.evaluate(busTask, output)
+      } catch (err) {
+        // Without this the session would stay 'active' forever
+        this.bus.updateTask(busTask.id, { status: 'failed', actualOutput: output })
+        this.bus.updateSession(this.sessionId, { status: 'failed', endedAt: Date.now() })
+        this.bus.publish({
+          sessionId: this.sessionId,
+          fromAgent: 'session', toAgent: 'session',
+          type: 'session_end',
+          payload: { reason: 'evaluator_error', error: String(err) },
+          tokensIn: 0, tokensOut: 0,
+        })
+        return
+      }
 
       // Retry once if deviation found and strategy allows
       if (!report.passed && retryStrategy !== 'none' && busTask.retries < maxRetries) {

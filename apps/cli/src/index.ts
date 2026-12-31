@@ -462,8 +462,16 @@ async function cmdRun(task: string, dir: string, dryRun = false, rl?: ReplHandle
       const failed = tasks.filter(t => t.status === 'failed').length
       const states = bus.getAgentStates(sessionId)
       const total  = states.reduce((s, a) => s + a.tokensIn + a.tokensOut, 0)
+      // run() also returns normally when the session failed or the plan was rejected
+      const status  = bus.getSession(sessionId)?.status
+      const outcome = status === 'failed' ? `${L}✗${RS} Failed`
+        : status === 'cancelled' ? `${DM}Cancelled${RS}`
+        : `${L}✓${RS} Complete`
+      const endMsg = bus.getMessages(sessionId).find(m => m.type === 'session_end')
+      const reason = (endMsg?.payload as { error?: unknown } | undefined)?.error
       console.log()
-      console.log(`  ${L}✓${RS} Complete — ${done}/${tasks.length} tasks${failed ? `  ${L}✗${RS} ${failed} failed` : ''}   ${total.toLocaleString()} tokens`)
+      console.log(`  ${outcome} — ${done}/${tasks.length} tasks${failed ? `  ${L}✗${RS} ${failed} failed` : ''}   ${total.toLocaleString()} tokens`)
+      if (status === 'failed' && reason) console.log(`  ${String(reason)}`)
       console.log()
     } else if (cancelled) {
       console.log()

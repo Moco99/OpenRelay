@@ -1,6 +1,10 @@
 import { execa } from 'execa'
 import type { AgentConfig } from '@openrelay/core'
+import { killTree } from './kill-tree.js'
 import type { IAgentAdapter, AgentChunk, ContextMessage, SendOptions, TokenUsage } from './types.js'
+
+// Agents routinely need more than a couple of minutes per task
+const DEFAULT_TIMEOUT_MS = 30 * 60_000
 
 // Per-CLI invocation strategies for one-shot prompt mode
 const CLI_ARGS: Record<string, (prompt: string, model: string) => string[]> = {
@@ -17,7 +21,7 @@ export class CliAdapter implements IAgentAdapter {
   constructor(private config: AgentConfig) {}
 
   async *send(prompt: string, context: ContextMessage[], options: SendOptions = {}): AsyncGenerator<AgentChunk> {
-    const timeout = options.timeout ?? 120_000
+    const timeout = options.timeout ?? DEFAULT_TIMEOUT_MS
     const cliName = this.config.cli!
     const argBuilder = CLI_ARGS[cliName] ?? DEFAULT_ARGS
     const args = argBuilder(prompt, this.config.model)
@@ -27,9 +31,22 @@ export class CliAdapter implements IAgentAdapter {
     const proc = execa(cliName, args, {
       cwd: this.config.workingDir,
       env: { ...process.env, ...this.config.env },
-      timeout,
       reject: false,
     })
+
+    // execa's own timeout only kills the direct child, and a surviving
+    // grandchild would keep stdout open and block the loop below
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      if (proc.pid !== undefined) {
+        // A daemonized process escapes the tree and may still hold the pipes
+        void killTree(proc.pid).finally(() => {
+          proc.stdout?.destroy()
+          proc.stderr?.destroy()
+        })
+      }
+    }, timeout)
 
     let textBuffer = ''
     let hasRealUsage = false
@@ -116,11 +133,18 @@ export class CliAdapter implements IAgentAdapter {
       }
     }
 
-    await proc
+    const result = await proc
+    clearTimeout(timer)
 
-    if (proc.exitCode !== 0 && proc.exitCode !== null) {
+    // A process killed by a signal has no exit code, so exitCode alone looks like success
+    if (timedOut) {
+      yield { type: 'error', content: `CLI "${cliName}" timed out after ${Math.round(timeout / 1000)}s` }
+    } else if (result.failed) {
       const detail = stderrBuf.trim().slice(0, 500)
-      yield { type: 'error', content: `CLI "${cliName}" exited with code ${proc.exitCode}${detail ? ':\n' + detail : ''}` }
+      const reason = result.exitCode !== undefined
+        ? `exited with code ${result.exitCode}`
+        : result.signal ? `was killed by ${result.signal}` : 'failed to run'
+      yield { type: 'error', content: `CLI "${cliName}" ${reason}${detail ? ':\n' + detail : ''}` }
     } else {
       if (!hasRealUsage) this.usage.output += estimateTokens(textBuffer)
       yield { type: 'done', content: '' }
@@ -132,7 +156,7 @@ export class CliAdapter implements IAgentAdapter {
   }
 
   async terminate(): Promise<void> {
-    // execa manages subprocess cleanup on timeout/rejection
+    // send() owns the subprocess: it stops the whole tree on timeout
   }
 }
 

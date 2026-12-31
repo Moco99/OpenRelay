@@ -147,8 +147,8 @@ function toActivity(msg: Message, workingDir: string): Activity | null {
 
     case 'session_end': {
       const reason = String(p['reason'] ?? '')
-      if (reason === 'executor_error') {
-        const err = String(p['error'] ?? '').replace(/^(Error: )?(Executor error: )?/, '')
+      if (reason === 'executor_error' || reason === 'evaluator_error') {
+        const err = String(p['error'] ?? '').replace(/^(Error: )?(Executor error: |Adapter error: )?/, '')
         return {
           agent: 'session',
           line: `✗ Session failed — ${err}`,
